@@ -101,8 +101,7 @@ const theWatcherValuePoints = [
 const trustBadges = ["PayPal", "Visa", "Mastercard", "Secure Checkout"];
 const galleryPriorityArtworkIds = ["ART-005", "ART-007", "ART-004", "ART-035", "ART-038", "ART-003"];
 const theWatcherPricing = {
-  artwork: "The Watcher",
-  basePrice: 1050,
+  basePrice: parsePriceToAmount(artworks.find((artwork) => artwork.id === theWatcherArtworkId)?.price) ?? 0,
 };
 const theWatcherFrameOptions = [
   { id: "none", name: "Artwork Only", price: 0 },
@@ -180,6 +179,7 @@ export default function Home() {
   const [hoverTracked, setHoverTracked] = useState<Record<string, boolean>>({});
   const [showGallery, setShowGallery] = useState(false);
   const [galleryVisible, setGalleryVisible] = useState(false);
+  const [collectionQuery, setCollectionQuery] = useState("");
   const [hasTrackedGalleryView, setHasTrackedGalleryView] = useState(false);
   const [modalVisible, setModalVisible] = useState(false);
   const [collectorIntent, setCollectorIntent] = useState<InquiryIntent>("inquire");
@@ -685,6 +685,14 @@ export default function Home() {
       .filter((artwork): artwork is ArtworkRecord => Boolean(artwork)),
     ...artworks.filter((artwork) => !galleryPriorityArtworkIds.includes(artwork.id)),
   ];
+  const normalizedCollectionQuery = collectionQuery.trim().toLowerCase();
+  const visibleArtworks = orderedArtworks.filter((artwork) =>
+    [artwork.name, artwork.id, artwork.displayId, artwork.category]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase()
+      .includes(normalizedCollectionQuery),
+  );
   const handleAcquireArtwork = () => {
     if (!selectedArtwork) {
       return;
@@ -709,6 +717,7 @@ export default function Home() {
     <div style={pageStyle}>
       <SiteSeo
         title="ARTWURK™ | Luxury Original Artwork"
+        canonicalPath="/"
         description="ARTWURK™ presents luxury original artwork, private collector acquisition, secure checkout, and premium art appraisal services by Hammer HQ LLC."
       />
       {showGallery ? <PublicHeader /> : null}
@@ -744,7 +753,7 @@ export default function Home() {
                     className="landing-full-logo"
                   />
                 </span>
-                <span id="entry-title" className="entry-enter-text">Click logo to enter</span>
+                <span id="entry-title" className="entry-enter-text">View Collection</span>
               </span>
             </button>
           </section>
@@ -776,7 +785,7 @@ export default function Home() {
           <main>
             <section id="gallery" className="gallery-hero">
               <div className="gallery-hero-inner">
-                <p className="gallery-kicker">Curated original works</p>
+                <p className="gallery-kicker">The Private Collection</p>
                 <div className="gallery-logo-mark" aria-hidden="true">
                   <Image
                     src="/brand/artwurk-monogram.svg"
@@ -793,8 +802,7 @@ export default function Home() {
                   <span className="gallery-brand-mark">™</span>
                 </h1>
                 <p className="gallery-description">
-                  Explore one-of-one paintings built for private collectors, statement
-                  interiors, and direct Hammer HQ acquisition support.
+                  One-of-one paintings for private collections and rooms with a point of view.
                 </p>
                 <div className="gallery-hero-actions">
                   <a href="/appraisal" onClick={handlePrivateAppraisalClick}>
@@ -805,11 +813,28 @@ export default function Home() {
               </div>
             </section>
 
-            <section className="gallery-grid-section">
+            <section className="gallery-grid-section" aria-labelledby="collection-title">
+              <div className="collection-toolbar">
+                <div>
+                  <p className="collection-kicker">Original artwork</p>
+                  <h2 id="collection-title">The Collection</h2>
+                  <p className="collection-count" aria-live="polite">{visibleArtworks.length} {visibleArtworks.length === 1 ? "work" : "works"}</p>
+                </div>
+                <label className="collection-search">
+                  <span>Find a work</span>
+                  <input type="search" placeholder="Title, artwork ID, or category" value={collectionQuery} onChange={(event) => setCollectionQuery(event.target.value)} />
+                </label>
+              </div>
+              {visibleArtworks.length === 0 ? (
+                <div className="collection-empty">
+                  <p>No works match that search.</p>
+                  <button type="button" onClick={() => setCollectionQuery("")}>View all works</button>
+                </div>
+              ) : null}
               <div className="gallery-grid">
-                {orderedArtworks.map((artwork) => {
+                {visibleArtworks.map((artwork) => {
                   const isMissing = missingImages[artwork.id];
-                  const isFeatured = galleryPriorityArtworkIds.indexOf(artwork.id) < 5;
+                  const isFeatured = galleryPriorityArtworkIds.slice(0, 5).includes(artwork.id);
                   const displayId = artwork.displayId ?? artwork.id;
                   const description = galleryCardDescriptions[artwork.id] ?? artwork.story;
 
@@ -2291,6 +2316,19 @@ export default function Home() {
           background: rgba(212, 175, 55, 0.06);
         }
 
+        .collection-toolbar {
+          width: min(1360px, 100%); margin: 0 auto 24px; display: flex;
+          flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px;
+          border-bottom: 1px solid #e9e0d1; padding: 0 0 18px; color: #17130f;
+        }
+        .collection-toolbar h2 { margin: 5px 0; font-size: clamp(28px, 4vw, 46px); font-weight: 400; }
+        .collection-kicker, .collection-search span { margin: 0; font: 700 11px/1.5 Arial, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #665132; }
+        .collection-count { margin: 0; font: 14px/1.5 Arial, sans-serif; color: #625a4e; }
+        .collection-search { display: grid; gap: 6px; width: min(100%, 340px); }
+        .collection-search input { width: 100%; min-height: 46px; padding: 8px 12px; border: 1px solid #b4a58c; border-radius: 4px; font: 16px Arial, sans-serif; color: #17130f; background: #fff; }
+        .collection-search input:focus-visible, .collection-empty button:focus-visible { outline: 2px solid #745924; outline-offset: 3px; }
+        .collection-empty { text-align: center; padding: 26px; color: #17130f; }
+        .collection-empty button { min-height: 44px; padding: 0 16px; background: #fff; color: #17130f; border: 1px solid #8a744e; cursor: pointer; }
         .gallery-grid-section {
           padding: 28px 16px 72px;
           background: #ffffff;

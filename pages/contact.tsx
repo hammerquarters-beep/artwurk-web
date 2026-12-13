@@ -1,4 +1,7 @@
 import React from "react";
+import { useRouter } from "next/router";
+
+import artworks from "../data/artworks";
 
 import {
   MailIcon,
@@ -13,14 +16,19 @@ const whatsappHref =
   "https://wa.me/12096842964?text=Hello%20Hammer%20HQ%2C%20I%20have%20a%20question%20about%20ARTWURK.";
 
 export default function ContactPage() {
+  const { query } = useRouter();
+  const selectedArtwork = typeof query.artwork === "string" ? artworks.find((item) => item.name === query.artwork) : undefined;
+  const subject = selectedArtwork ? `ARTWURK inquiry: ${selectedArtwork.name}` : "ARTWURK collector inquiry";
+  const mailHref = `mailto:hammerhq@outlook.com?subject=${encodeURIComponent(subject)}`;
   return (
     <div className="contact-page">
-      <SiteSeo title="Contact | ARTWURK™" />
+      <SiteSeo title="Collector Contact | ARTWURK™" canonicalPath="/contact" description="Ask about purchasing, availability, or a private invoice for original artwork from ARTWURK." />
       <PublicHeader />
       <div className="contact-shell">
         <section className="contact-hero">
           <div className="contact-kicker">Hammer HQ</div>
           <h1>Collector Contact</h1>
+          {selectedArtwork ? <p>Inquiring about <strong>{selectedArtwork.name}</strong>?</p> : null}
           <p>
             Reach out for artwork availability, private acquisition questions, collector support,
             or business inquiries. ARTWURK is built to make direct communication easy.
@@ -28,7 +36,7 @@ export default function ContactPage() {
         </section>
 
         <div className="contact-grid">
-          <a href="mailto:hammerhq@outlook.com" className="contact-card">
+          <a href={mailHref} className="contact-card">
             <MailIcon className="contact-icon" />
             <div className="contact-card-kicker">Email</div>
             <div className="contact-card-title">hammerhq@outlook.com</div>

@@ -138,7 +138,7 @@ export default function AppraisalPage() {
 
   return (
     <div className="appraisal-page">
-      <SiteSeo title="Art Appraisal | ARTWURK™" />
+      <SiteSeo canonicalPath="/appraisal" title="Art Appraisal | ARTWURK™" />
       <PublicHeader />
       <div className="appraisal-shell">
         <section className="appraisal-hero">
