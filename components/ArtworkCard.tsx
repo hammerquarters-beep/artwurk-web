@@ -3,6 +3,7 @@ import React from "react";
 
 import { CartIcon } from "./ArtwurkIcons";
 import type { ArtworkRecord } from "../data/artworks";
+import { getArtworkCheckoutAmount } from "../lib/artwork-checkout";
 
 type ArtworkCardProps = {
   artwork: ArtworkRecord;
@@ -39,7 +40,7 @@ export default function ArtworkCard({
   onOpen,
 }: ArtworkCardProps) {
   const sold = artwork.status === "sold";
-  const checkoutReady = Boolean(artwork.paypalCheckoutUrl);
+  const checkoutReady = Boolean(getArtworkCheckoutAmount(artwork));
 
   return (
     <article
@@ -98,7 +99,7 @@ export default function ArtworkCard({
           type="button"
           className={`add-cart-button${isAdded ? " is-added" : ""}`}
           onClick={() => onAddToCart(artwork)}
-          disabled={sold}
+          disabled={!checkoutReady}
           aria-label={`Add ${artwork.name} to cart`}
         >
           <CartIcon className="cart-icon" />

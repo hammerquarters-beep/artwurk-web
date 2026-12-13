@@ -10,6 +10,8 @@ export type ArtworkRecord = {
   category: string;
   status: "available" | "price-on-request" | "reserved" | "sold";
   paypalCheckoutUrl?: string;
+  // Set only after checking the merchant link shows this artwork subtotal in USD.
+  paypalVerifiedPriceUsd?: number;
 };
 
 const artworks: ArtworkRecord[] = [
@@ -29,7 +31,7 @@ const artworks: ArtworkRecord[] = [
     id: "ART-003",
     name: "The Watcher",
     image: "/artwork/art-003-the-watcher.jpg",
-    price: "$1,050",
+    price: "$840",
     dimensions: "24 x 48 in",
     story: "A faceless observer with stillness, mystery, and quiet authority.",
     category: "Character / IP",
@@ -40,7 +42,7 @@ const artworks: ArtworkRecord[] = [
     id: "ART-004",
     name: "Impact",
     image: "/artwork/art-004-impact.jpg",
-    price: "$1,920",
+    price: "$1,536",
     dimensions: "30 x 40 in",
     story: "A raw-energy release piece with force, movement, and emotional collision.",
     category: "Bold / Impact",
@@ -51,7 +53,7 @@ const artworks: ArtworkRecord[] = [
     id: "ART-005",
     name: "Gilded Veil",
     image: "/artwork/art-005-gilded-veil.jpg",
-    price: "$2,040",
+    price: "$1,632",
     dimensions: "30 x 40 in",
     story: "A luxury abstract built on concealment, contrast, and hidden value.",
     category: "Luxury / Metallic",
@@ -62,7 +64,7 @@ const artworks: ArtworkRecord[] = [
     id: "ART-007",
     name: "Aftermath",
     image: "/artwork/art-007-aftermath.jpg",
-    price: "$2,880",
+    price: "$2,304",
     dimensions: "24 x 24 in each panel, 48 x 24 in combined",
     story: "A diptych installation capturing what remains after intensity passes.",
     category: "Fluid Abstract",
@@ -73,7 +75,7 @@ const artworks: ArtworkRecord[] = [
     id: "ART-008",
     name: "Three States",
     image: "/artwork/art-008-three-states.png",
-    price: "$1,740",
+    price: "$1,392",
     dimensions: "24 x 48 in",
     story:
       "A narrative character group built around emotional contrast and merch-ready identity.",
@@ -85,7 +87,7 @@ const artworks: ArtworkRecord[] = [
     id: "ART-009",
     name: "Velocity Within",
     image: "/artwork/art-009-velocity-within.jpg",
-    price: "$1,920",
+    price: "$1,536",
     dimensions: "30 x 40 in",
     story: "A controlled-motion abstract with tension, energy, and internal restraint.",
     category: "Bold / Impact",
@@ -96,7 +98,7 @@ const artworks: ArtworkRecord[] = [
     id: "ART-013",
     name: "Confrontation / Reflection",
     image: "/artwork/art-013-confrontation-reflection.jpg",
-    price: "$1,320",
+    price: "$1,056",
     dimensions: "16 x 16 in each panel, 32 x 16 in combined",
     story: "A dual-identity diptych built around self-versus-self tension.",
     category: "Character / IP",
@@ -107,7 +109,7 @@ const artworks: ArtworkRecord[] = [
     id: "ART-014",
     name: "Gold Current",
     image: "/artwork/art-014-gold-current.png",
-    price: "$960",
+    price: "$768",
     dimensions: "20 x 20 in",
     story: "A minimal luxury flow piece with vein-like direction and controlled movement.",
     category: "Luxury / Metallic",
@@ -117,7 +119,7 @@ const artworks: ArtworkRecord[] = [
     id: "ART-018",
     name: "Velocity of Chaos",
     image: "/artwork/art-018-velocity-of-chaos.png",
-    price: "$2,520",
+    price: "$2,016",
     dimensions: "24 x 48 in",
     story: "A visually aggressive statement work centered on force, impact, and collision.",
     category: "Bold / Impact",
@@ -128,7 +130,7 @@ const artworks: ArtworkRecord[] = [
     id: "ART-032",
     name: "Structured Force",
     image: "/artwork/art-032-structured-force.jpg",
-    price: "$1,140",
+    price: "$912",
     dimensions: "24 x 36 in",
     story: "A geometric and gestural bridge piece balancing structure with expression.",
     category: "Bold / Impact",
@@ -138,7 +140,7 @@ const artworks: ArtworkRecord[] = [
     id: "ART-033",
     name: "Inner Conflict",
     image: "/artwork/art-033-inner-conflict.png",
-    price: "$1,440",
+    price: "$1,152",
     dimensions: "24 x 36 in",
     story: "A psychological abstract with hidden-face energy and dark internal tension.",
     category: "Character / IP",
@@ -148,7 +150,7 @@ const artworks: ArtworkRecord[] = [
     id: "ART-035",
     name: "Whispered Ascent",
     image: "/artwork/art-035-whispered-ascent.png",
-    price: "$840",
+    price: "$672",
     dimensions: "16 x 20 in",
     story: "A quiet spiritual collector piece with restrained lift and minimal presence.",
     category: "Fluid Abstract",
@@ -159,7 +161,7 @@ const artworks: ArtworkRecord[] = [
     id: "ART-038",
     name: "Black Gold Current",
     image: "/artwork/art-038-black-gold-current.jpg",
-    price: "$960",
+    price: "$768",
     dimensions: "16 x 20 in",
     story: "A flagship commercial-style luxury minimal abstract in the black-gold lane.",
     category: "Luxury / Metallic",
@@ -193,7 +195,7 @@ const artworks: ArtworkRecord[] = [
     id: "ART-041",
     name: "Silent Frequency",
     image: "/artwork/art-041-silent-frequency.png",
-    price: "$1,740",
+    price: "$1,392",
     dimensions: "24 x 48 in",
     story:
       "Silent Frequency explores expression, pressure, and distorted communication through vivid contrast and surreal form. The piece balances playful visual language with underlying emotional intensity.",
@@ -204,7 +206,7 @@ const artworks: ArtworkRecord[] = [
     id: "ART-042",
     name: "Midnight Monarch",
     image: "/artwork/art-042-midnight-monarch.png",
-    price: "$2,520",
+    price: "$2,016",
     dimensions: "24 x 48 in",
     story:
       "Midnight Monarch blends deep shadow, molten orange, emerald movement, and violet undertones into a commanding abstract composition centered around pressure, control, and luxury.",
@@ -215,7 +217,7 @@ const artworks: ArtworkRecord[] = [
     id: "ART-043",
     name: "Faces of the Forgotten",
     image: "/artwork/art-043-faces-of-the-forgotten.png",
-    price: "$1,740",
+    price: "$1,392",
     dimensions: "24 x 48 in",
     story:
       "Faces of the Forgotten explores identity, memory, and distorted emotion through surreal character forms layered against a warm metallic backdrop. The composition blends playful abstraction with underlying psychological tension.",
@@ -226,7 +228,7 @@ const artworks: ArtworkRecord[] = [
     id: "ART-044",
     name: "Ascension Theory",
     image: "/artwork/art-044-ascension-theory.png",
-    price: "$2,520",
+    price: "$2,016",
     dimensions: "24 x 48 in",
     story:
       "Ascension Theory explores transformation, energy, and spiritual elevation through metallic gold form layered against a dark radiating field. The composition balances fragility, motion, and power within a symbolic abstract figure.",
@@ -238,7 +240,7 @@ const artworks: ArtworkRecord[] = [
     slugAliases: ["art-045-golden-divide"],
     name: "Ophir",
     image: "/artwork/art-045-ophir.png",
-    price: "$2,520",
+    price: "$2,016",
     dimensions: "24 x 48 in",
     story:
       "Named for Ophir, the ancient land associated with pure gold in 1 Kings 9:28 KJV, this collector-focused abstract captures flowing metallic currents against deep black contrast. The composition reads like a prophetic map of treasure, judgment, and controlled force.",
@@ -249,7 +251,7 @@ const artworks: ArtworkRecord[] = [
     id: "ART-046",
     name: "Imperial Drift",
     image: "/artwork/art-046-imperial-drift.png",
-    price: "$2,520",
+    price: "$2,016",
     dimensions: "24 x 48 in",
     story:
       "Imperial Drift merges molten gold movement, deep obsidian currents, and fluid atmospheric textures into a cinematic abstract composition centered around motion, pressure, and controlled chaos.",
@@ -260,7 +262,7 @@ const artworks: ArtworkRecord[] = [
     id: "ART-047",
     name: "Imperial Drift II: Obsidian Tide",
     image: "/artwork/art-047-imperial-drift-ii-obsidian-tide.png",
-    price: "$2,880",
+    price: "$2,304",
     dimensions: "24 x 48 in",
     story:
       "Imperial Drift II: Obsidian Tide expands the Imperial Drift collection through deeper contrast, molten gold movement, and obsidian fluid textures layered against atmospheric blue currents. The composition captures motion, pressure, and controlled collision.",
@@ -271,7 +273,7 @@ const artworks: ArtworkRecord[] = [
     id: "ART-048",
     name: "Soft Currency",
     image: "/artwork/art-048-soft-currency.png",
-    price: "$1,950",
+    price: "$1,560",
     dimensions: "24 x 36 in",
     story:
       "Soft Currency layers cream, lavender, blush, and muted gray tones into a textured abstract composition centered around softness, luxury, and emotional balance.",
@@ -282,7 +284,7 @@ const artworks: ArtworkRecord[] = [
     id: "ART-049",
     name: "Rose Pressure",
     image: "/artwork/art-049-rose-pressure.png",
-    price: "$1,950",
+    price: "$1,560",
     dimensions: "24 x 36 in",
     story:
       "Rose Pressure combines coral, blush, magenta, and muted gray movement into a bold abstract composition exploring emotion, tension, and modern luxury.",
@@ -293,7 +295,7 @@ const artworks: ArtworkRecord[] = [
     id: "ART-050",
     name: "Gold Standard",
     image: "/artwork/art-050-gold-standard.png",
-    price: "$2,520",
+    price: "$2,016",
     dimensions: "24 x 48 in",
     story:
       "Gold Standard blends aggressive black contrast with layered metallic gold movement to create a bold minimalist composition centered around prestige, pressure, and identity.",
@@ -304,7 +306,7 @@ const artworks: ArtworkRecord[] = [
     id: "ART-051",
     name: "Velvet Static",
     image: "/artwork/art-051-velvet-static.png",
-    price: "$2,520",
+    price: "$2,016",
     dimensions: "24 x 48 in",
     story:
       "Velvet Static merges vivid magenta fields with metallic gold and soft neutral textures into a luxury abstract composition built around contrast, movement, and expressive energy.",
@@ -315,7 +317,7 @@ const artworks: ArtworkRecord[] = [
     id: "ART-052",
     name: "Electric Bloom",
     image: "/artwork/art-052-electric-bloom.png",
-    price: "$1,950",
+    price: "$1,560",
     dimensions: "24 x 36 in",
     story:
       "Electric Bloom combines mint, aqua, ivory, and neon-yellow movement into a fresh contemporary abstract composition centered around energy, renewal, and expressive motion.",
@@ -326,7 +328,7 @@ const artworks: ArtworkRecord[] = [
     id: "ART-053",
     name: "Street Cheese",
     image: "/artwork/art-053-street-cheese.png",
-    price: "$1,740",
+    price: "$1,392",
     dimensions: "24 x 48 in",
     story:
       "Street Cheese blends playful distortion, exaggerated character design, and bold contrast into a rebellious pop-inspired composition centered around humor, survival, and raw creative identity.",
@@ -337,7 +339,7 @@ const artworks: ArtworkRecord[] = [
     id: "ART-054",
     name: "Jachin & Boaz",
     image: "/artwork/art-054-jachin-boaz.png",
-    price: "$2,880",
+    price: "$2,304",
     dimensions: "24 x 48 in combined",
     story:
       "Jachin & Boaz draws inspiration from the twin pillars of Solomon's Temple described in the King James Version. The mirrored structure symbolizes balance, division, strength, and sacred architectural order through layered gold textures against deep midnight tones.",
@@ -348,7 +350,7 @@ const artworks: ArtworkRecord[] = [
     id: "ART-055",
     name: "THE TRUE VINE",
     image: "/artwork/art-055-the-true-vine.png",
-    price: "$2,520",
+    price: "$2,016",
     dimensions: "24 x 36 in",
     story:
       "THE TRUE VINE explores connection, fracture, and divine restoration through intertwining gold structures emerging from a silent canvas. Inspired by John 15 in the King James Version, the work symbolizes spiritual roots strengthened through pressure, refinement, and endurance.",
@@ -359,7 +361,7 @@ const artworks: ArtworkRecord[] = [
     id: "ART-056",
     name: "THE TRUMPET OF ZION",
     image: "/artwork/art-056-the-trumpet-of-zion.png",
-    price: "$2,520",
+    price: "$2,016",
     dimensions: "24 x 36 in",
     story:
       "THE TRUMPET OF ZION captures the collision of glory, warning, and divine movement through fluid gold, white, and black forms. Inspired by prophetic imagery from the King James Version, the piece represents light breaking through darkness and the sound of awakening before transformation.",

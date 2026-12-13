@@ -1,6 +1,7 @@
 import type { GetStaticPaths, GetStaticProps } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/router";
 import React, { useState } from "react";
 
 import { CartIcon } from "../../components/ArtwurkIcons";
@@ -9,7 +10,7 @@ import PublicHeader from "../../components/PublicHeader";
 import SiteFooter from "../../components/SiteFooter";
 import SiteSeo from "../../components/SiteSeo";
 import artworks, { type ArtworkRecord } from "../../data/artworks";
-import { parsePriceToAmount } from "../../lib/cart-types";
+import { getArtworkCheckoutAmount } from "../../lib/artwork-checkout";
 
 type ArtworkPageProps = {
   artwork: ArtworkRecord;
@@ -47,9 +48,13 @@ export const getStaticProps: GetStaticProps<ArtworkPageProps> = ({ params }) => 
 
 export default function ArtworkProductPage({ artwork }: ArtworkPageProps) {
   const { addItem } = useCart();
+  const router = useRouter();
+  const amount = getArtworkCheckoutAmount(artwork);
+  const inquiryHref = `/contact?artwork=${encodeURIComponent(artwork.name)}`;
   const [added, setAdded] = useState(false);
 
-  const addToCart = async () => {
+  const addToCart = async (checkout = false) => {
+    if (!amount) return;
     await addItem({
       artworkId: artwork.id,
       displayId: artwork.displayId,
@@ -57,9 +62,13 @@ export default function ArtworkProductPage({ artwork }: ArtworkPageProps) {
       image: artwork.image,
       dimensions: artwork.dimensions,
       priceLabel: artwork.price,
-      unitAmount: parsePriceToAmount(artwork.price),
+      unitAmount: amount,
       quantity: 1,
-    });
+    }, { openDrawer: !checkout });
+    if (checkout) {
+      await router.push("/cart");
+      return;
+    }
     setAdded(true);
     window.setTimeout(() => setAdded(false), 900);
   };
@@ -102,27 +111,18 @@ export default function ArtworkProductPage({ artwork }: ArtworkPageProps) {
             <p className="product-story">{artwork.story}</p>
 
             <div className="product-actions">
-              <button
-                type="button"
-                className={`add-cart-button${added ? " is-added" : ""}`}
-                onClick={() => void addToCart()}
-              >
-                <CartIcon className="product-cart-icon" />
-                {added ? "Added to Cart" : "Add to Cart"}
-              </button>
-              {artwork.paypalCheckoutUrl ? (
-                <a
-                  href={artwork.paypalCheckoutUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="buy-now-button"
-                >
-                  PayPal Checkout
-                </a>
+              {amount ? (
+                <>
+                  <button type="button" className="buy-now-button" onClick={() => void addToCart(true)}>
+                    Continue to Checkout
+                  </button>
+                  <button type="button" className={`add-cart-button${added ? " is-added" : ""}`} onClick={() => void addToCart()}>
+                    <CartIcon className="product-cart-icon" />
+                    {added ? "Added to Cart" : "Add to Cart"}
+                  </button>
+                </>
               ) : (
-                <Link href="/contact" className="buy-now-button">
-                  Contact to Acquire
-                </Link>
+                <Link href={inquiryHref} className="buy-now-button">Inquire About This Work</Link>
               )}
               <a
                 href={`mailto:hammerhq@outlook.com?subject=${encodeURIComponent(

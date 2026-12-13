@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { useRouter } from "next/router";
 import React, { FormEvent, useEffect, useState } from "react";
 
 import { UserIcon } from "../components/ArtwurkIcons";
@@ -11,6 +12,7 @@ import SiteFooter from "../components/SiteFooter";
 import SiteSeo from "../components/SiteSeo";
 import artworks, { type ArtworkRecord } from "../data/artworks";
 import { parsePriceToAmount } from "../lib/cart-types";
+import { getArtworkCheckoutAmount } from "../lib/artwork-checkout";
 import type { ArtworkTrackingRecord, InquiryIntent, LeadStatus } from "../lib/crm-types";
 import {
   getTrackingSessionState,
@@ -173,6 +175,7 @@ const getArtworkPathId = (artwork: ArtworkRecord) =>
 
 export default function Home() {
   const { addItem } = useCart();
+  const router = useRouter();
   const [missingImages, setMissingImages] = useState<Record<string, boolean>>({});
   const [selectedArtwork, setSelectedArtwork] = useState<ArtworkRecord | null>(null);
   const [hoveredArtworkId, setHoveredArtworkId] = useState<string | null>(null);
@@ -623,8 +626,9 @@ export default function Home() {
     });
   };
 
-  const handleAddToCart = async (artwork: ArtworkRecord) => {
-    if (artwork.status === "sold") {
+  const handleAddToCart = async (artwork: ArtworkRecord, checkout = false) => {
+    const amount = getArtworkCheckoutAmount(artwork);
+    if (!amount) {
       return;
     }
 
@@ -635,9 +639,9 @@ export default function Home() {
       image: artwork.image,
       dimensions: artwork.dimensions,
       priceLabel: artwork.price,
-      unitAmount: parsePriceToAmount(artwork.price),
+      unitAmount: amount,
       quantity: 1,
-    });
+    }, { openDrawer: !checkout });
 
     trackEvent({
       event: "cart_add",
@@ -647,6 +651,10 @@ export default function Home() {
       artwork: toTrackingArtwork(artwork),
     });
 
+    if (checkout) {
+      await router.push("/cart");
+      return;
+    }
     setCartPulseArtworkId(artwork.id);
     window.setTimeout(() => {
       setCartPulseArtworkId((current) => (current === artwork.id ? null : current));
@@ -662,12 +670,11 @@ export default function Home() {
       artwork: toTrackingArtwork(artwork),
     });
 
-    if (artwork.paypalCheckoutUrl) {
-      window.open(artwork.paypalCheckoutUrl, "_blank", "noopener,noreferrer");
+    if (getArtworkCheckoutAmount(artwork)) {
+      void handleAddToCart(artwork, true);
       return;
     }
-
-    window.location.href = `/contact?artwork=${encodeURIComponent(artwork.name)}`;
+    void router.push(`/contact?artwork=${encodeURIComponent(artwork.name)}`);
   };
 
   const shouldShowTheWatcherCheckout = selectedArtwork?.id === theWatcherArtworkId;
@@ -1213,12 +1220,10 @@ export default function Home() {
                   >
                     {selectedArtwork.price}
                   </div>
-                  {selectedArtwork.paypalCheckoutUrl ? (
-                    <a
-                      href={selectedArtwork.paypalCheckoutUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      onClick={() => handleAcquireArtwork()}
+                  {getArtworkCheckoutAmount(selectedArtwork) ? (
+                    <button
+                      type="button"
+                      onClick={() => handleAcquireNow(selectedArtwork)}
                       className="artwurk-inquire-button"
                       style={{
                         display: "flex",
@@ -1242,12 +1247,11 @@ export default function Home() {
                         boxShadow: "0 18px 40px rgba(0, 0, 0, 0.25)",
                       }}
                     >
-                      PayPal Checkout
-                    </a>
+                      Continue to Checkout
+                    </button>
                   ) : (
                     <a
-                      href="/contact"
-                      onClick={() => handleCollectorIntent("buy_now")}
+                      href={`/contact?artwork=${encodeURIComponent(selectedArtwork.name)}`}
                       className="artwurk-inquire-button"
                       style={{
                         display: "flex",
@@ -1296,9 +1300,9 @@ export default function Home() {
                       lineHeight: 1.7,
                     }}
                   >
-                    {selectedArtwork.paypalCheckoutUrl
-                      ? "Checkout opens the PayPal payment link configured for this artwork. Venmo, Pay Later, and card options may appear when eligible through PayPal."
-                      : "A PayPal checkout link has not been added for this artwork yet. Contact Hammer HQ to acquire, reserve, or request a private invoice."}
+                    {getArtworkCheckoutAmount(selectedArtwork)
+                      ? "Review your artwork and see the available payment options at checkout."
+                      : "Ask Hammer HQ about availability, pricing, or a private invoice."}
                   </p>
                 </div>
 

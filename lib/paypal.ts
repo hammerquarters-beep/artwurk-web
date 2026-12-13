@@ -1,5 +1,5 @@
 import artworks from "../data/artworks";
-import { parsePriceToAmount } from "./cart-types";
+import { getArtworkCheckoutAmount } from "./artwork-checkout";
 
 type PayPalTokenResponse = {
   access_token?: string;
@@ -79,7 +79,7 @@ export const buildPayPalArtworkItems = (items: PayPalCheckoutItem[]) => {
   }
 
   return selected.map((artwork) => {
-    const amount = parsePriceToAmount(artwork.price);
+    const amount = getArtworkCheckoutAmount(artwork);
 
     if (!amount) {
       throw new Error(`${artwork.name} is not configured for direct checkout yet.`);

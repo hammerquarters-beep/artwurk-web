@@ -10,6 +10,7 @@ import React, {
 
 import type { CartArtworkItem, CartSnapshot } from "../lib/cart-types";
 import { calculateCartSubtotal } from "../lib/cart-types";
+import { repriceCartItem } from "../lib/artwork-checkout";
 import { getSupabaseBrowserClient } from "../lib/supabase-browser";
 import { trackEvent } from "../lib/tracking";
 
@@ -17,7 +18,7 @@ type CartContextValue = CartSnapshot & {
   count: number;
   drawerOpen: boolean;
   ready: boolean;
-  addItem: (item: CartArtworkItem) => Promise<void>;
+  addItem: (item: CartArtworkItem, options?: { openDrawer?: boolean }) => Promise<void>;
   removeItem: (artworkId: string) => Promise<void>;
   clearLocalCart: () => void;
   openCart: () => void;
@@ -41,7 +42,7 @@ const dedupeItems = (items: CartArtworkItem[]) => {
 
   items.forEach((item) => {
     map.set(item.artworkId, {
-      ...item,
+      ...repriceCartItem(item),
       quantity: 1,
     });
   });
@@ -175,11 +176,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, [applyCart, mergeWithServer]);
 
   const addItem = useCallback(
-    async (item: CartArtworkItem) => {
+    async (item: CartArtworkItem, options?: { openDrawer?: boolean }) => {
       const exists = cart.items.some((current) => current.artworkId === item.artworkId);
       const nextItems = exists ? cart.items : dedupeItems([...cart.items, { ...item, quantity: 1 }]);
       applyCart(emptyCart(nextItems));
-      setDrawerOpen(true);
+      setDrawerOpen(options?.openDrawer !== false);
 
       trackEvent({
         event: exists ? "cart_view" : "cart_add",
@@ -193,7 +194,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         },
       });
 
-      const serverCart = exists ? null : await requestCart("add", { item });
+      const serverCart = exists ? null : await requestCart("add", { item }).catch(() => null);
 
       if (serverCart) {
         applyCart(serverCart);

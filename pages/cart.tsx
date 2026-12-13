@@ -7,6 +7,7 @@ import PublicHeader from "../components/PublicHeader";
 import SiteFooter from "../components/SiteFooter";
 import SiteSeo from "../components/SiteSeo";
 import { useCart } from "../components/CartProvider";
+import { verifiedHostedCheckoutUrl } from "../lib/artwork-checkout";
 import { getSupabaseBrowserClient } from "../lib/supabase-browser";
 
 const formatCurrency = (amount: number) =>
@@ -64,7 +65,7 @@ const getCustomerAccessToken = async () => {
 
 export default function CartPage() {
   const { items, subtotal, removeItem, startCheckout, clearLocalCart, ready } = useCart();
-  const [checkoutMessage, setCheckoutMessage] = useState<string | null>(null);
+  const [configurationLoaded, setConfigurationLoaded] = useState(false);
   const [paypalMessage, setPayPalMessage] = useState<string | null>(null);
   const [checkoutBusy, setCheckoutBusy] = useState(false);
   const [paypalConfig, setPayPalConfig] = useState<PayPalConfig | null>(null);
@@ -76,6 +77,10 @@ export default function CartPage() {
     [items],
   );
   const hasRequestOnlyItems = items.length > payableItems.length;
+  const livePayPalReady = Boolean(paypalConfig?.configured && paypalConfig.environment === "live" && paypalConfig.sdkUrl);
+  const hostedCheckout = verifiedHostedCheckoutUrl(items);
+  const runPayPal = livePayPalReady && payableItems.length > 0 && !hasRequestOnlyItems;
+  const inquiryHref = items.length === 1 ? `/contact?artwork=${encodeURIComponent(items[0].title)}` : "/contact";
   const paypalItemsPayload = useMemo(
     () =>
       payableItems.map((item) => ({
@@ -85,15 +90,6 @@ export default function CartPage() {
       })),
     [payableItems],
   );
-
-  const handleCheckout = async () => {
-    await startCheckout();
-    setCheckoutMessage(
-      payableItems.length
-        ? "Checkout intent saved. Complete secure PayPal Business checkout below or request collector support."
-        : "Checkout intent saved. Hammer HQ can follow up with availability, invoice, and reservation details.",
-    );
-  };
 
   useEffect(() => {
     const supabase = getSupabaseBrowserClient();
@@ -130,16 +126,13 @@ export default function CartPage() {
     let active = true;
 
     const loadPayPalConfig = async () => {
-      const response = await fetch("/api/paypal/config");
-
-      if (!response.ok) {
-        return;
-      }
-
-      const body = (await response.json()) as PayPalConfig;
-
-      if (active) {
-        setPayPalConfig(body);
+      try {
+        const response = await fetch("/api/paypal/config");
+        if (response.ok && active) setPayPalConfig((await response.json()) as PayPalConfig);
+      } catch {
+        // Fall back to verified payment links or a private invoice.
+      } finally {
+        if (active) setConfigurationLoaded(true);
       }
     };
 
@@ -151,7 +144,7 @@ export default function CartPage() {
   }, []);
 
   useEffect(() => {
-    if (!paypalReady || !paypalConfig?.configured || !paypalItemsPayload.length) {
+    if (!paypalReady || !runPayPal || !paypalItemsPayload.length) {
       return;
     }
 
@@ -178,7 +171,6 @@ export default function CartPage() {
       },
       createOrder: async () => {
         setPayPalMessage(null);
-        setCheckoutMessage(null);
         setCheckoutBusy(true);
         await startCheckout();
 
@@ -253,7 +245,7 @@ export default function CartPage() {
     clearLocalCart,
     collectorProfile?.email,
     payableItems.length,
-    paypalConfig?.configured,
+    runPayPal,
     paypalItemsPayload,
     paypalReady,
     startCheckout,
@@ -360,68 +352,43 @@ export default function CartPage() {
                 ) : null}
               </div>
             ) : null}
-            <button
-              type="button"
-              className="checkout-button"
-              onClick={() => void handleCheckout()}
-              disabled={!items.length}
-            >
-              Start Checkout
-            </button>
-            {payableItems.length ? (
+            {items.length ? (
               <div className="paypal-checkout-panel" aria-live="polite">
                 <p className="cart-kicker">Secure Checkout</p>
-                <h2>PayPal Business Checkout</h2>
-                <p>
-                  Complete acquisition with PayPal, Venmo, Pay Later, or card options when
-                  available through PayPal. ARTWURK records the paid order only after capture.
-                </p>
-                {paypalConfig?.configured ? (
+                <h2>Complete Your Acquisition</h2>
+                {runPayPal ? (
                   <>
-                    <div
-                      id="paypal-cart-buttons"
-                      className={checkoutBusy ? "paypal-buttons paypal-buttons-busy" : "paypal-buttons"}
-                    />
-                    <div className="paypal-environment">
-                      {paypalConfig.environment === "live"
-                        ? "Live PayPal Business checkout"
-                        : "PayPal sandbox checkout for test transactions"}
-                    </div>
+                    <p>Choose an available payment option with PayPal. No account is required to review your cart.</p>
+                    <div id="paypal-cart-buttons" className={checkoutBusy ? "paypal-buttons paypal-buttons-busy" : "paypal-buttons"} />
+                    <Link href={inquiryHref} className="reserve-button">Prefer a Private Invoice?</Link>
                   </>
+                ) : hostedCheckout ? (
+                  <a href={hostedCheckout} className="checkout-button">Continue to PayPal</a>
+                ) : !configurationLoaded ? (
+                  <p>Checking payment availability…</p>
                 ) : (
-                  <div className="paypal-unavailable">
-                    PayPal Business checkout is ready in code. Add PAYPAL_CLIENT_ID,
-                    PAYPAL_CLIENT_SECRET, and PAYPAL_ENV in Vercel to activate transactions.
-                  </div>
+                  <>
+                    <p>{hasRequestOnlyItems
+                      ? "Your selection includes artwork that needs a private quote. Contact Hammer HQ to confirm the full total."
+                      : "Request a private invoice from Hammer HQ to confirm your artwork and complete payment."}</p>
+                    <Link href={inquiryHref} className="checkout-button">Request a Private Invoice</Link>
+                  </>
                 )}
-                {hasRequestOnlyItems ? (
-                  <div className="paypal-note">
-                    Some selected works are inquiry-first pieces and will remain in the private
-                    collector flow instead of direct PayPal checkout.
-                  </div>
-                ) : null}
-                {paypalMessage ? <div className="checkout-message">{paypalMessage}</div> : null}
               </div>
             ) : null}
-            <Link href="/contact" className="reserve-button">
-              Request Collector Inquiry
-            </Link>
-            <Link href="/appraisal" className="appraisal-link">
-              Request Private Appraisal
-            </Link>
-            {checkoutMessage ? <div className="checkout-message">{checkoutMessage}</div> : null}
+            {paypalMessage ? <div className="checkout-message" role="status">{paypalMessage}</div> : null}
           </aside>
         </section>
       </main>
 
       <SiteFooter />
 
-      {paypalConfig?.configured && paypalConfig.sdkUrl ? (
+      {runPayPal && paypalConfig?.sdkUrl ? (
         <Script
           id="paypal-cart-sdk"
           src={paypalConfig.sdkUrl}
           strategy="afterInteractive"
-          onLoad={() => setPayPalReady(true)}
+          onReady={() => setPayPalReady(true)}
         />
       ) : null}
 
